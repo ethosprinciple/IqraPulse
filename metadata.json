@@ -1,0 +1,6 @@
+{
+  "name": "IqraPulse",
+  "description": "Read with Presence. Memorize with Purpose. Reflect with Depth. An offline-capable Progressive Web App for learning to read the Al-Quran, memorizing Surahs (Hifz), and practicing deep reflection (Tadabbur).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

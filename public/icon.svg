@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#0B132B"/>
+  <!-- Subtle 8-pointed Rub el Hizb geometric emblem -->
+  <g opacity="0.14" stroke="#34D399" stroke-width="5">
+    <rect x="116" y="116" width="280" height="280" rx="18"/>
+    <rect x="116" y="116" width="280" height="280" rx="18" transform="rotate(45 256 256)"/>
+  </g>
+  <!-- Open Mushaf geometry -->
+  <path
+    d="M124 190C124 176.745 134.745 166 148 166H212C236.301 166 256 185.699 256 210V350C256 334.536 243.464 322 228 322H148C134.745 322 124 311.255 124 298V190Z"
+    fill="#101A3A"
+    stroke="#F8FAFC"
+    stroke-width="12"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M388 190C388 176.745 377.255 166 364 166H300C275.699 166 256 185.699 256 210V350C256 334.536 268.536 322 284 322H364C377.255 322 388 311.255 388 298V190Z"
+    fill="#101A3A"
+    stroke="#F8FAFC"
+    stroke-width="12"
+    stroke-linejoin="round"
+  />
+  <!-- Luminous Emerald Pulse across the Mushaf -->
+  <path
+    d="M150 248H198L220 212L256 286L292 224L314 248H362"
+    stroke="#10B981"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Subtle Emerald Crown Star -->
+  <path
+    d="M256 106L266 126L286 136L266 146L256 166L246 146L226 136L246 126L256 106Z"
+    fill="#34D399"
+  />
+</svg>
