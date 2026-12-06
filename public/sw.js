@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'iqrapulse-v2';
+const CACHE_VERSION = 'iqrapulse-v3';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const FONT_CACHE = `${CACHE_VERSION}-fonts`;
 const DATA_CACHE = `${CACHE_VERSION}-quran-data`;
@@ -72,11 +72,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Quran API & CDN Data — Stale While Revalidate / Cache First for offline reliability
+  // 2. Verified Quran API & CDN Data — Cache First with background refresh
   if (
     url.origin === 'https://api.alquran.cloud' ||
     url.origin === 'https://api.quran.com' ||
-    url.origin === 'https://cdn.jsdelivr.net'
+    (url.origin === 'https://cdn.jsdelivr.net' &&
+      url.pathname.startsWith('/gh/fawazahmed0/quran-api@1/'))
   ) {
     event.respondWith(
       caches.open(DATA_CACHE).then(async (cache) => {
@@ -104,8 +105,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Quran Audio Recitations — Cache First once played
-  if (url.origin === 'https://cdn.islamic.network' || url.pathname.endsWith('.mp3')) {
+  // 3. Verified Quran Audio Recitations — strictly allowlisted origin
+  if (url.origin === 'https://cdn.islamic.network' && url.pathname.endsWith('.mp3')) {
     event.respondWith(
       caches.open(AUDIO_CACHE).then(async (cache) => {
         const cached = await cache.match(request);

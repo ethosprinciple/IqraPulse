@@ -12,9 +12,43 @@ import {
 const ALQURAN_CLOUD_BASE = 'https://api.alquran.cloud/v1';
 const QURAN_COM_BASE = 'https://api.quran.com/api/v4';
 const FAWAZ_CDN_BASE = 'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions';
+const ALLOWED_RECITERS: ReadonlySet<ReciterId> = new Set(['ar.alafasy', 'ar.husary']);
+const FETCH_TIMEOUT_MS = 12000;
+
+function validateSurahNumber(surahNumber: number): number {
+  const n = Math.floor(Number(surahNumber));
+  if (!Number.isFinite(n) || n < 1 || n > 114) {
+    throw new RangeError('Invalid Surah number');
+  }
+  return n;
+}
+
+function validateAyahNumber(surahNumber: number, ayahNumber: number): number {
+  const meta = getSurahMeta(surahNumber);
+  const n = Math.floor(Number(ayahNumber));
+  if (!Number.isFinite(n) || n < 1 || n > meta.numberOfAyahs) {
+    throw new RangeError('Invalid Ayah number');
+  }
+  return n;
+}
+
+async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      signal: controller.signal,
+      referrerPolicy: 'no-referrer',
+    });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
 
 export function getAyahAudioUrl(reciter: ReciterId, globalAyahNumber: number): string {
-  return `https://cdn.islamic.network/quran/audio/128/${reciter}/${globalAyahNumber}.mp3`;
+  const safeReciter: ReciterId = ALLOWED_RECITERS.has(reciter) ? reciter : 'ar.alafasy';
+  const safeAyah = Math.max(1, Math.min(6236, Math.floor(Number(globalAyahNumber) || 1)));
+  return `https://cdn.islamic.network/quran/audio/128/${safeReciter}/${safeAyah}.mp3`;
 }
 
 // Strip Bismillah prefix when Al-Quran Cloud includes it inside Ayah 1 of non-Fatihah surahs
@@ -34,8 +68,9 @@ function cleanOpeningBismillah(text: string, surahNumber: number, ayahNumber: nu
 }
 
 async function fetchFromAlQuranCloud(surahNumber: number): Promise<SurahBundle> {
-  const url = `${ALQURAN_CLOUD_BASE}/surah/${surahNumber}/editions/quran-uthmani,quran-tajweed,en.sahih,ms.basmeih,en.transliteration`;
-  const res = await fetch(url);
+  const safeSurah = validateSurahNumber(surahNumber);
+  const url = `${ALQURAN_CLOUD_BASE}/surah/${safeSurah}/editions/quran-uthmani,quran-tajweed,en.sahih,ms.basmeih,en.transliteration`;
+  const res = await fetchWithTimeout(url);
   if (!res.ok) throw new Error(`Al-Quran Cloud error: ${res.status}`);
   const json = await res.json();
   if (json.code !== 200 || !Array.isArray(json.data) || json.data.length < 4) {
@@ -43,6 +78,10 @@ async function fetchFromAlQuranCloud(surahNumber: number): Promise<SurahBundle> 
   }
 
   const [uthmaniEd, tajweedEd, enEd, msEd, translitEd] = json.data;
+  if (!Array.isArray(uthmaniEd?.ayahs)) {
+    throw new Error('Missing ayahs array');
+  }
+
   const count = uthmaniEd.ayahs.length;
   const ayahs: AyahData[] = [];
 
@@ -52,23 +91,25 @@ async function fetchFromAlQuranCloud(surahNumber: number): Promise<SurahBundle> 
     const en = enEd?.ayahs?.[i];
     const ms = msEd?.ayahs?.[i];
     const tr = translitEd?.ayahs?.[i];
-    const ayahNum = u.numberInSurah ?? i + 1;
+    const ayahNum = typeof u?.numberInSurah === 'number' ? u.numberInSurah : i + 1;
+    const uthmaniText = typeof u?.text === 'string' ? u.text : '';
 
     ayahs.push({
       numberInSurah: ayahNum,
-      globalNumber: u.number ?? getGlobalAyahNumber(surahNumber, ayahNum),
-      textUthmani: cleanOpeningBismillah(u.text || '', surahNumber, ayahNum),
-      textTajweed: t?.text || u.text || '',
-      transliteration: tr?.text || '',
-      translationEn: en?.text || '',
-      translationMs: ms?.text || '',
-      juz: u.juz ?? getSurahMeta(surahNumber).juz,
-      page: u.page,
+      globalNumber:
+        typeof u?.number === 'number' ? u.number : getGlobalAyahNumber(safeSurah, ayahNum),
+      textUthmani: cleanOpeningBismillah(uthmaniText, safeSurah, ayahNum),
+      textTajweed: typeof t?.text === 'string' ? t.text : uthmaniText,
+      transliteration: typeof tr?.text === 'string' ? tr.text : '',
+      translationEn: typeof en?.text === 'string' ? en.text : '',
+      translationMs: typeof ms?.text === 'string' ? ms.text : '',
+      juz: typeof u?.juz === 'number' ? u.juz : getSurahMeta(safeSurah).juz,
+      page: typeof u?.page === 'number' ? u.page : undefined,
     });
   }
 
   return {
-    surahNumber,
+    surahNumber: safeSurah,
     ayahs,
     source: 'alquran.cloud',
     cachedAt: Date.now(),
@@ -76,10 +117,11 @@ async function fetchFromAlQuranCloud(surahNumber: number): Promise<SurahBundle> 
 }
 
 async function fetchFromFawazCdn(surahNumber: number): Promise<SurahBundle> {
+  const safeSurah = validateSurahNumber(surahNumber);
   const [arRes, enRes, msRes] = await Promise.all([
-    fetch(`${FAWAZ_CDN_BASE}/ara-quranuthmanihaf/${surahNumber}.json`),
-    fetch(`${FAWAZ_CDN_BASE}/eng-ummmuhammad/${surahNumber}.json`),
-    fetch(`${FAWAZ_CDN_BASE}/msa-abdullahmuhamma/${surahNumber}.json`),
+    fetchWithTimeout(`${FAWAZ_CDN_BASE}/ara-quranuthmanihaf/${safeSurah}.json`),
+    fetchWithTimeout(`${FAWAZ_CDN_BASE}/eng-ummmuhammad/${safeSurah}.json`),
+    fetchWithTimeout(`${FAWAZ_CDN_BASE}/msa-abdullahmuhamma/${safeSurah}.json`),
   ]);
 
   if (!arRes.ok) throw new Error('Fallback CDN unavailable');
@@ -88,26 +130,27 @@ async function fetchFromFawazCdn(surahNumber: number): Promise<SurahBundle> {
   const enJson = enRes.ok ? await enRes.json() : { chapter: [] };
   const msJson = msRes.ok ? await msRes.json() : { chapter: [] };
 
-  const arList = arJson.chapter || [];
-  const meta = getSurahMeta(surahNumber);
+  const arList = Array.isArray(arJson?.chapter) ? arJson.chapter : [];
+  const meta = getSurahMeta(safeSurah);
 
-  const ayahs: AyahData[] = arList.map((item: { verse: number; text: string }, idx: number) => {
-    const ayahNum = item.verse ?? idx + 1;
-    const textClean = cleanOpeningBismillah(item.text || '', surahNumber, ayahNum);
+  const ayahs: AyahData[] = arList.map((item: { verse?: number; text?: string }, idx: number) => {
+    const ayahNum = typeof item.verse === 'number' ? item.verse : idx + 1;
+    const rawText = typeof item.text === 'string' ? item.text : '';
+    const textClean = cleanOpeningBismillah(rawText, safeSurah, ayahNum);
     return {
       numberInSurah: ayahNum,
-      globalNumber: getGlobalAyahNumber(surahNumber, ayahNum),
+      globalNumber: getGlobalAyahNumber(safeSurah, ayahNum),
       textUthmani: textClean,
       textTajweed: textClean,
       transliteration: '',
-      translationEn: enJson.chapter?.[idx]?.text || '',
-      translationMs: msJson.chapter?.[idx]?.text || '',
+      translationEn: typeof enJson?.chapter?.[idx]?.text === 'string' ? enJson.chapter[idx].text : '',
+      translationMs: typeof msJson?.chapter?.[idx]?.text === 'string' ? msJson.chapter[idx].text : '',
       juz: meta.juz,
     };
   });
 
   return {
-    surahNumber,
+    surahNumber: safeSurah,
     ayahs,
     source: 'fawazahmed0-cdn',
     cachedAt: Date.now(),
@@ -115,19 +158,20 @@ async function fetchFromFawazCdn(surahNumber: number): Promise<SurahBundle> {
 }
 
 export async function fetchSurah(surahNumber: number, forceRefresh = false): Promise<SurahBundle> {
+  const safeSurah = validateSurahNumber(surahNumber);
   if (!forceRefresh) {
-    const cached = await getCachedSurah(surahNumber);
+    const cached = await getCachedSurah(safeSurah);
     if (cached && cached.ayahs.length > 0) {
       return cached;
     }
   }
 
   try {
-    const bundle = await fetchFromAlQuranCloud(surahNumber);
+    const bundle = await fetchFromAlQuranCloud(safeSurah);
     await saveCachedSurah(bundle);
     return bundle;
   } catch {
-    const fallback = await fetchFromFawazCdn(surahNumber);
+    const fallback = await fetchFromFawazCdn(safeSurah);
     await saveCachedSurah(fallback);
     return fallback;
   }
@@ -139,21 +183,24 @@ export async function fetchWordByWord(
   fallbackArabic?: string,
   fallbackTranslit?: string
 ): Promise<WordItem[]> {
-  const cached = await getCachedWords(surahNumber, ayahNumber);
+  const safeSurah = validateSurahNumber(surahNumber);
+  const safeAyah = validateAyahNumber(safeSurah, ayahNumber);
+
+  const cached = await getCachedWords(safeSurah, safeAyah);
   if (cached && cached.length > 0) return cached;
 
   try {
-    const url = `${QURAN_COM_BASE}/verses/by_key/${surahNumber}:${ayahNumber}?words=true&word_fields=text_uthmani,transliteration,translation`;
-    const res = await fetch(url);
+    const url = `${QURAN_COM_BASE}/verses/by_key/${safeSurah}:${safeAyah}?words=true&word_fields=text_uthmani,transliteration,translation`;
+    const res = await fetchWithTimeout(url);
     if (!res.ok) throw new Error('Quran.com v4 words failed');
     const json = await res.json();
-    const rawWords = json?.verse?.words || [];
+    const rawWords = Array.isArray(json?.verse?.words) ? json.verse.words : [];
     const parsed: WordItem[] = rawWords
-      .filter((w: { char_type_name?: string }) => w.char_type_name !== 'end')
+      .filter((w: { char_type_name?: string }) => w?.char_type_name !== 'end')
       .map(
         (
           w: {
-            position: number;
+            position?: number;
             text_uthmani?: string;
             text?: string;
             transliteration?: { text?: string };
@@ -161,15 +208,21 @@ export async function fetchWordByWord(
           },
           idx: number
         ) => ({
-          position: w.position ?? idx + 1,
-          arabic: w.text_uthmani || w.text || '',
-          transliteration: w.transliteration?.text || '',
-          meaning: w.translation?.text || '',
+          position: typeof w?.position === 'number' ? w.position : idx + 1,
+          arabic:
+            typeof w?.text_uthmani === 'string'
+              ? w.text_uthmani
+              : typeof w?.text === 'string'
+                ? w.text
+                : '',
+          transliteration:
+            typeof w?.transliteration?.text === 'string' ? w.transliteration.text : '',
+          meaning: typeof w?.translation?.text === 'string' ? w.translation.text : '',
         })
       );
 
     if (parsed.length > 0) {
-      await saveCachedWords(surahNumber, ayahNumber, parsed);
+      await saveCachedWords(safeSurah, safeAyah, parsed);
       return parsed;
     }
   } catch {
@@ -190,21 +243,43 @@ export async function fetchWordByWord(
   return [];
 }
 
-function stripHtmlTags(html: string): string {
+/**
+ * Safely converts external Tafsir HTML into clean plain text using DOMParser,
+ * discarding any embedded script/style/iframe nodes before reading textContent.
+ */
+export function extractPlainTextFromHtml(html: string): string {
+  if (!html || typeof html !== 'string') return '';
+
+  if (typeof DOMParser !== 'undefined') {
+    try {
+      const normalized = html
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/p>/gi, '\n\n')
+        .replace(/<\/div>/gi, '\n');
+      const doc = new DOMParser().parseFromString(normalized, 'text/html');
+      doc.querySelectorAll('script, style, iframe, object, embed, link, meta').forEach((el) => {
+        el.remove();
+      });
+      const text = doc.body?.textContent ?? '';
+      return text.replace(/\n{3,}/g, '\n\n').trim();
+    } catch {
+      // Fallback below
+    }
+  }
+
   return html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, '&')
-    .replace(/&#39;/g, "'")
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<[^>]*>/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 
 export async function fetchAyahTafsir(surahNumber: number, ayahNumber: number): Promise<TafsirData> {
-  const cached = await getCachedTafsir(surahNumber, ayahNumber);
+  const safeSurah = validateSurahNumber(surahNumber);
+  const safeAyah = validateAyahNumber(safeSurah, ayahNumber);
+
+  const cached = await getCachedTafsir(safeSurah, safeAyah);
   if (cached && (cached.ibnKathirEn || cached.muyassarAr)) {
     return cached;
   }
@@ -214,26 +289,30 @@ export async function fetchAyahTafsir(surahNumber: number, ayahNumber: number): 
 
   await Promise.all([
     // 1. Tafsir Ibn Kathir (Abridged English) via Quran.com v4
-    fetch(`${QURAN_COM_BASE}/tafsirs/169/by_ayah/${surahNumber}:${ayahNumber}`)
+    fetchWithTimeout(`${QURAN_COM_BASE}/tafsirs/169/by_ayah/${safeSurah}:${safeAyah}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         const raw = json?.tafsir?.text;
-        if (raw) ibnKathirEn = stripHtmlTags(raw);
+        if (typeof raw === 'string' && raw.trim()) {
+          ibnKathirEn = extractPlainTextFromHtml(raw);
+        }
       })
       .catch(() => {}),
     // 2. Tafsir Al-Muyassar (Arabic) via Al-Quran Cloud
-    fetch(`${ALQURAN_CLOUD_BASE}/ayah/${surahNumber}:${ayahNumber}/ar.muyassar`)
+    fetchWithTimeout(`${ALQURAN_CLOUD_BASE}/ayah/${safeSurah}:${safeAyah}/ar.muyassar`)
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         const raw = json?.data?.text;
-        if (raw) muyassarAr = raw.trim();
+        if (typeof raw === 'string' && raw.trim()) {
+          muyassarAr = extractPlainTextFromHtml(raw);
+        }
       })
       .catch(() => {}),
   ]);
 
   const result: TafsirData = {
-    surahNumber,
-    ayahNumber,
+    surahNumber: safeSurah,
+    ayahNumber: safeAyah,
     ibnKathirEn,
     muyassarAr,
     cachedAt: Date.now(),
@@ -249,11 +328,14 @@ export async function downloadSurahsBatch(
   surahNumbers: number[],
   onProgress: (completed: number, total: number, currentSurah: number) => void
 ): Promise<number[]> {
+  const validTargets = surahNumbers
+    .map((n) => Math.floor(Number(n)))
+    .filter((n) => Number.isFinite(n) && n >= 1 && n <= 114);
   const succeeded: number[] = [];
-  const total = surahNumbers.length;
+  const total = validTargets.length;
 
-  for (let i = 0; i < surahNumbers.length; i++) {
-    const num = surahNumbers[i];
+  for (let i = 0; i < validTargets.length; i++) {
+    const num = validTargets[i];
     onProgress(i, total, num);
     try {
       await fetchSurah(num);
@@ -261,10 +343,9 @@ export async function downloadSurahsBatch(
     } catch {
       // Continue with remaining surahs
     }
-    // Polite short delay to respect public API limits
     await new Promise((r) => setTimeout(r, 120));
   }
 
-  onProgress(total, total, surahNumbers[surahNumbers.length - 1] || 114);
+  onProgress(total, total, validTargets[validTargets.length - 1] || 114);
   return succeeded;
 }
