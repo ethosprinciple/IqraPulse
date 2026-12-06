@@ -302,6 +302,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               })}
             </div>
           </section>
+
+          <p className="pt-2 text-center text-xs text-[#475569] dark:text-slate-400">
+            Developed by Buditech Solution
+          </p>
         </div>
       </div>
     </div>
