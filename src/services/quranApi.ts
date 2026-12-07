@@ -280,45 +280,49 @@ export async function fetchAyahTafsir(surahNumber: number, ayahNumber: number): 
   const safeAyah = validateAyahNumber(safeSurah, ayahNumber);
 
   const cached = await getCachedTafsir(safeSurah, safeAyah);
-  if (cached && (cached.ibnKathirEn || cached.muyassarAr)) {
+  if (cached && cached.ibnKathirEn && cached.maarifAlQuranEn) {
     return cached;
   }
 
-  let ibnKathirEn: string | undefined;
-  let muyassarAr: string | undefined;
+  let ibnKathirEn: string | undefined = cached?.ibnKathirEn;
+  let maarifAlQuranEn: string | undefined = cached?.maarifAlQuranEn;
 
   await Promise.all([
     // 1. Tafsir Ibn Kathir (Abridged English) via Quran.com v4
-    fetchWithTimeout(`${QURAN_COM_BASE}/tafsirs/169/by_ayah/${safeSurah}:${safeAyah}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        const raw = json?.tafsir?.text;
-        if (typeof raw === 'string' && raw.trim()) {
-          ibnKathirEn = extractPlainTextFromHtml(raw);
-        }
-      })
-      .catch(() => {}),
-    // 2. Tafsir Al-Muyassar (Arabic) via Al-Quran Cloud
-    fetchWithTimeout(`${ALQURAN_CLOUD_BASE}/ayah/${safeSurah}:${safeAyah}/ar.muyassar`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        const raw = json?.data?.text;
-        if (typeof raw === 'string' && raw.trim()) {
-          muyassarAr = extractPlainTextFromHtml(raw);
-        }
-      })
-      .catch(() => {}),
+    ibnKathirEn
+      ? Promise.resolve()
+      : fetchWithTimeout(`${QURAN_COM_BASE}/tafsirs/169/by_ayah/${safeSurah}:${safeAyah}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((json) => {
+            const raw = json?.tafsir?.text;
+            if (typeof raw === 'string' && raw.trim()) {
+              ibnKathirEn = extractPlainTextFromHtml(raw);
+            }
+          })
+          .catch(() => {}),
+    // 2. Ma'arif al-Qur'an (Mufti Muhammad Shafi, English) via Quran.com v4
+    maarifAlQuranEn
+      ? Promise.resolve()
+      : fetchWithTimeout(`${QURAN_COM_BASE}/tafsirs/168/by_ayah/${safeSurah}:${safeAyah}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((json) => {
+            const raw = json?.tafsir?.text;
+            if (typeof raw === 'string' && raw.trim()) {
+              maarifAlQuranEn = extractPlainTextFromHtml(raw);
+            }
+          })
+          .catch(() => {}),
   ]);
 
   const result: TafsirData = {
     surahNumber: safeSurah,
     ayahNumber: safeAyah,
     ibnKathirEn,
-    muyassarAr,
+    maarifAlQuranEn,
     cachedAt: Date.now(),
   };
 
-  if (ibnKathirEn || muyassarAr) {
+  if (ibnKathirEn || maarifAlQuranEn) {
     await saveCachedTafsir(result);
   }
   return result;

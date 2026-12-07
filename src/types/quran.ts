@@ -61,7 +61,7 @@ export interface TafsirData {
   surahNumber: number;
   ayahNumber: number;
   ibnKathirEn?: string;
-  muyassarAr?: string;
+  maarifAlQuranEn?: string;
   cachedAt: number;
 }
 

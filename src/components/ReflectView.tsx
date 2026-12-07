@@ -47,7 +47,7 @@ export const ReflectView: React.FC<ReflectViewProps> = ({
 
   // Collapsible Scholarly Tafsir
   const [tafsirOpen, setTafsirOpen] = useState(false);
-  const [tafsirLang, setTafsirLang] = useState<'en' | 'ar'>('en');
+  const [tafsirSource, setTafsirSource] = useState<'ibnKathir' | 'maarif'>('ibnKathir');
   const [tafsir, setTafsir] = useState<TafsirData | null>(null);
   const [loadingTafsir, setLoadingTafsir] = useState(false);
 
@@ -399,7 +399,7 @@ export const ReflectView: React.FC<ReflectViewProps> = ({
               >
                 <span className="inline-flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-[#0D9469] dark:text-[#34D399]" />
-                  <span>Scholarly Tafsir (Ibn Kathir &amp; Al-Muyassar)</span>
+                  <span>Scholarly Tafsir (Ibn Kathir &amp; Ma&apos;arif al-Qur&apos;an)</span>
                 </span>
                 {tafsirOpen ? (
                   <ChevronUp className="w-4 h-4 text-slate-400" />
@@ -410,12 +410,12 @@ export const ReflectView: React.FC<ReflectViewProps> = ({
 
               {tafsirOpen && (
                 <div className="mt-3 rounded-2xl bg-[#FAF8F5] dark:bg-[#0B132B] border border-slate-200/70 dark:border-slate-800 p-4 space-y-3">
-                  <div className="inline-flex rounded-xl bg-slate-200/70 dark:bg-[#101A3A] p-1">
+                  <div className="inline-flex flex-wrap rounded-xl bg-slate-200/70 dark:bg-[#101A3A] p-1">
                     <button
                       type="button"
-                      onClick={() => setTafsirLang('en')}
+                      onClick={() => setTafsirSource('ibnKathir')}
                       className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
-                        tafsirLang === 'en'
+                        tafsirSource === 'ibnKathir'
                           ? 'bg-white dark:bg-[#0B132B] text-[#0D9469] dark:text-[#34D399]'
                           : 'text-[#475569] dark:text-slate-400'
                       }`}
@@ -424,14 +424,14 @@ export const ReflectView: React.FC<ReflectViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setTafsirLang('ar')}
+                      onClick={() => setTafsirSource('maarif')}
                       className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
-                        tafsirLang === 'ar'
+                        tafsirSource === 'maarif'
                           ? 'bg-white dark:bg-[#0B132B] text-[#0D9469] dark:text-[#34D399]'
                           : 'text-[#475569] dark:text-slate-400'
                       }`}
                     >
-                      Al-Muyassar (العربية)
+                      Ma&apos;arif al-Qur&apos;an (English)
                     </button>
                   </div>
 
@@ -441,19 +441,16 @@ export const ReflectView: React.FC<ReflectViewProps> = ({
                       <div className="h-3.5 w-5/6 rounded bg-slate-200 dark:bg-slate-800" />
                       <div className="h-3.5 w-3/4 rounded bg-slate-200 dark:bg-slate-800" />
                     </div>
-                  ) : tafsirLang === 'en' ? (
+                  ) : tafsirSource === 'ibnKathir' ? (
                     <div className="text-sm text-[#475569] dark:text-slate-300 font-prose leading-relaxed max-h-64 overflow-y-auto whitespace-pre-line pr-1">
                       {tafsir?.ibnKathirEn ||
-                        'Tafsir Ibn Kathir could not be fetched for this Ayah right now. Try switching to Al-Muyassar or reconnecting.'}
+                        "Tafsir Ibn Kathir could not be fetched for this Ayah right now. Try switching to Ma'arif al-Qur'an or reconnecting."}
                     </div>
                   ) : (
-                    <p
-                      dir="rtl"
-                      className="quran-text-scheherazade text-right text-xl text-[#0B132B] dark:text-[#F8FAFC] max-h-64 overflow-y-auto pr-1"
-                    >
-                      {tafsir?.muyassarAr ||
-                        'تفسير الميسر غير متوفر حالياً دون اتصال.'}
-                    </p>
+                    <div className="text-sm text-[#475569] dark:text-slate-300 font-prose leading-relaxed max-h-64 overflow-y-auto whitespace-pre-line pr-1">
+                      {tafsir?.maarifAlQuranEn ||
+                        "Tafsir Ma'arif al-Qur'an could not be fetched for this Ayah right now. Try switching to Ibn Kathir or reconnecting."}
+                    </div>
                   )}
                 </div>
               )}
