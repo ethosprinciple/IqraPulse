@@ -5,6 +5,7 @@ import {
   ReaderSettings,
   ReadingProgress,
   SurahBundle,
+  SurahInfoData,
   TadabburEntry,
   TafsirData,
   WordItem,
@@ -147,6 +148,37 @@ export async function saveCachedTafsir(tafsir: TafsirData): Promise<void> {
       tx.objectStore(STORE_TAFSIRS).put({
         ...tafsir,
         key: `${tafsir.surahNumber}:${tafsir.ayahNumber}`,
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {
+    // ignore
+  }
+}
+
+export async function getCachedSurahInfo(surahNumber: number): Promise<SurahInfoData | null> {
+  try {
+    const db = await openDB();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_TAFSIRS, 'readonly');
+      const req = tx.objectStore(STORE_TAFSIRS).get(`surah-info:${surahNumber}`);
+      req.onsuccess = () => resolve((req.result as SurahInfoData) || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCachedSurahInfo(info: SurahInfoData): Promise<void> {
+  try {
+    const db = await openDB();
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(STORE_TAFSIRS, 'readwrite');
+      tx.objectStore(STORE_TAFSIRS).put({
+        ...info,
+        key: `surah-info:${info.surahNumber}`,
       });
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();

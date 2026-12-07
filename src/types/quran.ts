@@ -65,6 +65,19 @@ export interface TafsirData {
   cachedAt: number;
 }
 
+export interface SurahInfoSection {
+  heading?: string;
+  paragraphs: string[];
+}
+
+export interface SurahInfoData {
+  surahNumber: number;
+  shortText: string;
+  sections: SurahInfoSection[];
+  source: string;
+  cachedAt: number;
+}
+
 export interface ReadingProgress {
   surahNumber: number;
   ayahNumber: number;

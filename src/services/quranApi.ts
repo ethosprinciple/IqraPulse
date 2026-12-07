@@ -1,10 +1,20 @@
 import { getGlobalAyahNumber, getSurahMeta } from '../data/surahs';
-import { AyahData, ReciterId, SurahBundle, TafsirData, WordItem } from '../types/quran';
+import {
+  AyahData,
+  ReciterId,
+  SurahBundle,
+  SurahInfoData,
+  SurahInfoSection,
+  TafsirData,
+  WordItem,
+} from '../types/quran';
 import {
   getCachedSurah,
+  getCachedSurahInfo,
   getCachedTafsir,
   getCachedWords,
   saveCachedSurah,
+  saveCachedSurahInfo,
   saveCachedTafsir,
   saveCachedWords,
 } from './storage';
@@ -325,6 +335,109 @@ export async function fetchAyahTafsir(surahNumber: number, ayahNumber: number): 
   if (ibnKathirEn || maarifAlQuranEn) {
     await saveCachedTafsir(result);
   }
+  return result;
+}
+
+/**
+ * Safely parses Quran.com chapter_info HTML into structured heading + paragraph sections
+ * using DOMParser, stripping executable/embedded tags and avoiding raw HTML rendering.
+ */
+function parseSurahInfoHtml(html: string): SurahInfoSection[] {
+  if (!html || typeof html !== 'string') return [];
+
+  if (typeof DOMParser !== 'undefined') {
+    try {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script, style, iframe, object, embed, link, meta').forEach((el) => {
+        el.remove();
+      });
+
+      const sections: SurahInfoSection[] = [];
+      let current: SurahInfoSection = { paragraphs: [] };
+
+      const pushCurrentIfNonEmpty = () => {
+        if (current.heading || current.paragraphs.length > 0) {
+          sections.push(current);
+        }
+      };
+
+      Array.from(doc.body.children).forEach((el) => {
+        const tag = el.tagName.toUpperCase();
+        if (tag === 'H1' || tag === 'H2' || tag === 'H3' || tag === 'H4') {
+          const headingText = (el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (headingText) {
+            pushCurrentIfNonEmpty();
+            current = { heading: headingText, paragraphs: [] };
+          }
+        } else if (tag === 'OL' || tag === 'UL') {
+          const items = Array.from(el.querySelectorAll(':scope > li'));
+          items.forEach((li, idx) => {
+            const text = (li.textContent || '').replace(/\s+/g, ' ').trim();
+            if (text) {
+              const prefix = tag === 'OL' ? `${idx + 1}. ` : '• ';
+              current.paragraphs.push(`${prefix}${text}`);
+            }
+          });
+        } else {
+          const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (text) {
+            current.paragraphs.push(text);
+          }
+        }
+      });
+
+      pushCurrentIfNonEmpty();
+      const nonEmpty = sections.filter((s) => s.paragraphs.length > 0);
+      if (nonEmpty.length > 0) return nonEmpty;
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const plain = extractPlainTextFromHtml(html);
+  const paragraphs = plain
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return paragraphs.length > 0 ? [{ paragraphs }] : [];
+}
+
+export async function fetchSurahInfo(surahNumber: number): Promise<SurahInfoData> {
+  const safeSurah = validateSurahNumber(surahNumber);
+
+  const cached = await getCachedSurahInfo(safeSurah);
+  if (cached && (cached.shortText || cached.sections.length > 0)) {
+    return cached;
+  }
+
+  const res = await fetchWithTimeout(`${QURAN_COM_BASE}/chapters/${safeSurah}/info?language=en`);
+  if (!res.ok) {
+    throw new Error(`Surah info unavailable (${res.status})`);
+  }
+  const json = await res.json();
+  const info = json?.chapter_info;
+
+  const shortText =
+    typeof info?.short_text === 'string' ? extractPlainTextFromHtml(info.short_text) : '';
+  const sections = typeof info?.text === 'string' ? parseSurahInfoHtml(info.text) : [];
+  const source =
+    typeof info?.source === 'string' && info.source.trim()
+      ? info.source.trim()
+      : 'Quran.com Scholarly Chapter Introduction';
+
+  if (!shortText && sections.length === 0) {
+    throw new Error('Empty Surah overview payload');
+  }
+
+  const result: SurahInfoData = {
+    surahNumber: safeSurah,
+    shortText,
+    sections,
+    source,
+    cachedAt: Date.now(),
+  };
+
+  await saveCachedSurahInfo(result);
   return result;
 }
 

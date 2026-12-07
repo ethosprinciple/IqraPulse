@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Feather,
+  Info,
   List,
   Pause,
   Play,
@@ -23,6 +24,7 @@ import { renderTajweedText } from '../utils/tajweed';
 import { DisplayPopover } from './DisplayPopover';
 import { AyahEndMedallion, RubElHizbAccent } from './IslamicDecor';
 import { SurahDrawer } from './SurahDrawer';
+import { SurahInfoSheet } from './SurahInfoSheet';
 import { WordInspectorSheet } from './WordInspectorSheet';
 
 interface ReadViewProps {
@@ -67,6 +69,7 @@ export const ReadView: React.FC<ReadViewProps> = ({
 
   const [drawerOpen, setDrawerOpen] = useState(openDrawerForJuzAmma);
   const [displayOpen, setDisplayOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [inspectedAyah, setInspectedAyah] = useState<AyahData | null>(null);
 
   // Audio Playback State
@@ -257,8 +260,19 @@ export const ReadView: React.FC<ReadViewProps> = ({
             </div>
           </button>
 
-          {/* Right Controls: Quick Play + Aa Display Popover */}
+          {/* Right Controls: Surah Info + Quick Play + Aa Display Popover */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setInfoOpen(true)}
+              aria-label={`Read brief explanation of Surah ${surahMeta.englishName}`}
+              title="Surah Overview"
+              className="min-h-[48px] min-w-[48px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#101A3A] hover:border-[#0D9469] dark:hover:border-[#34D399] text-[#0B132B] dark:text-[#F8FAFC] inline-flex items-center justify-center gap-1.5 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Info className="w-4 h-4 text-[#0D9469] dark:text-[#34D399]" />
+              <span className="hidden sm:inline">About</span>
+            </button>
+
             <button
               type="button"
               onClick={togglePlayPause}
@@ -662,6 +676,12 @@ export const ReadView: React.FC<ReadViewProps> = ({
         onPlayAyah={(num) => playSpecificAyah(num)}
         onPracticeHifz={onGoToHifz}
         onReflectAyah={onGoToReflect}
+      />
+
+      <SurahInfoSheet
+        surahNumber={surahNumber}
+        isOpen={infoOpen}
+        onClose={() => setInfoOpen(false)}
       />
     </div>
   );
