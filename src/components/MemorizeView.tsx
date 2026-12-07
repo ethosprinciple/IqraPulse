@@ -730,70 +730,127 @@ export const MemorizeView: React.FC<MemorizeViewProps> = ({
         </div>
 
         {/* Right Zone: Visual Hifz Progress Grid (4 cols on desktop) */}
-        <aside className="lg:col-span-4 rounded-2xl bg-white dark:bg-[#101A3A] border border-slate-200/80 dark:border-slate-700/60 p-5 space-y-5 lg:sticky lg:top-6">
-          <div className="space-y-1">
-            <h2 className="font-display text-lg font-bold text-[#0B132B] dark:text-[#F8FAFC]">
-              Hifz Progress Grid
-            </h2>
-            <p className="text-xs text-[#475569] dark:text-slate-400">
-              {surahMeta.englishName} · Tap any Ayah to cycle New → Practicing → Mastered.
-            </p>
+        <aside className="lg:col-span-4 rounded-2xl bg-white dark:bg-[#101A3A] border border-slate-200/80 dark:border-slate-700/60 p-6 space-y-5 lg:sticky lg:top-6">
+          {/* Header & Mastery Percentage */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-0.5 min-w-0">
+              <h2 className="font-display text-lg font-bold text-[#0B132B] dark:text-[#F8FAFC]">
+                Hifz Progress
+              </h2>
+              <p className="text-xs text-[#475569] dark:text-slate-400 truncate">
+                {surahMeta.englishName} · {surahMeta.numberOfAyahs} Ayahs
+              </p>
+            </div>
+            <span className="text-sm font-bold tabular-nums text-[#0D9469] dark:text-[#34D399] shrink-0">
+              {Math.round((surahStats.mastered / surahMeta.numberOfAyahs) * 100)}%
+            </span>
           </div>
 
-          {/* Dual-Coded Legend & Counts */}
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-[#FAF8F5] dark:bg-[#0B132B] p-2.5 border border-slate-200/70 dark:border-slate-800">
-              <div className="flex items-center justify-center gap-1 text-base font-bold tabular-nums text-[#0B132B] dark:text-[#F8FAFC]">
-                <Circle className="w-3.5 h-3.5 text-slate-400" />
-                <span>{surahStats.unstarted}</span>
-              </div>
-              <span className="text-[11px] text-[#475569] dark:text-slate-400">New</span>
+          {/* Stacked Progress Bar & Clean Inline Summary */}
+          <div className="space-y-3">
+            <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+              {surahStats.mastered > 0 && (
+                <div
+                  className="h-full bg-[#0D9469] dark:bg-[#34D399] transition-all duration-300"
+                  style={{
+                    width: `${(surahStats.mastered / surahMeta.numberOfAyahs) * 100}%`,
+                  }}
+                />
+              )}
+              {surahStats.practicing > 0 && (
+                <div
+                  className="h-full bg-amber-400 dark:bg-amber-400/80 transition-all duration-300"
+                  style={{
+                    width: `${(surahStats.practicing / surahMeta.numberOfAyahs) * 100}%`,
+                  }}
+                />
+              )}
             </div>
 
-            <div className="rounded-xl bg-amber-50/70 dark:bg-amber-500/10 p-2.5 border border-amber-200/70 dark:border-amber-500/25">
-              <div className="flex items-center justify-center gap-1 text-base font-bold tabular-nums text-amber-800 dark:text-amber-300">
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{surahStats.practicing}</span>
-              </div>
-              <span className="text-[11px] text-amber-800 dark:text-amber-300">Practicing</span>
-            </div>
+            <div className="flex items-center justify-between text-xs pt-0.5">
+              <span className="inline-flex items-center gap-1.5 text-[#475569] dark:text-slate-400 tabular-nums">
+                <Circle className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>New</span>
+                <strong className="text-[#0B132B] dark:text-[#F8FAFC]">
+                  {surahStats.unstarted}
+                </strong>
+              </span>
 
-            <div className="rounded-xl bg-[#0D9469]/10 dark:bg-[#34D399]/12 p-2.5 border border-[#0D9469]/25 dark:border-[#34D399]/25">
-              <div className="flex items-center justify-center gap-1 text-base font-bold tabular-nums text-[#0D9469] dark:text-[#34D399]">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>{surahStats.mastered}</span>
-              </div>
-              <span className="text-[11px] text-[#0D9469] dark:text-[#34D399]">Mastered</span>
+              <span className="inline-flex items-center gap-1.5 text-amber-800 dark:text-amber-300 tabular-nums">
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Practicing</span>
+                <strong>{surahStats.practicing}</strong>
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 text-[#0D9469] dark:text-[#34D399] tabular-nums">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Mastered</span>
+                <strong>{surahStats.mastered}</strong>
+              </span>
             </div>
           </div>
 
-          {/* Interactive Ayah Status Grid */}
-          <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2 max-h-[380px] overflow-y-auto pr-1">
-            {Array.from({ length: surahMeta.numberOfAyahs }, (_, i) => i + 1).map((num) => {
-              const st = hifzMap[`${surahNumber}:${num}`] || 'new';
-              const inRange = num >= startAyah && num <= endAyah;
+          {/* Interactive Ayah Status Grid (padded so active-range outlines never clip) */}
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
+            <div className="grid grid-cols-5 sm:grid-cols-7 lg:grid-cols-5 gap-2.5 max-h-[340px] overflow-y-auto p-1.5 -m-1.5">
+              {Array.from({ length: surahMeta.numberOfAyahs }, (_, i) => i + 1).map((num) => {
+                const st = hifzMap[`${surahNumber}:${num}`] || 'new';
+                const inRange = num >= startAyah && num <= endAyah;
 
-              return (
-                <button
-                  key={num}
-                  type="button"
-                  onClick={() => cycleAyahStatus(num)}
-                  title={`Ayah ${num}: ${st} (tap to cycle)`}
-                  className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center text-xs font-semibold tabular-nums transition-colors cursor-pointer border ${
-                    st === 'mastered'
-                      ? 'bg-[#0D9469] text-white border-[#0D9469] dark:bg-[#34D399] dark:text-[#0B132B] dark:border-[#34D399]'
-                      : st === 'practicing'
-                        ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-500/40'
-                        : 'bg-[#FAF8F5] text-[#0B132B] border-slate-200 dark:bg-[#0B132B] dark:text-slate-300 dark:border-slate-800'
-                  } ${inRange ? 'ring-2 ring-offset-1 ring-[#0D9469]/50 dark:ring-[#34D399]/50 dark:ring-offset-[#101A3A]' : ''}`}
-                >
-                  <span>{num}</span>
-                  <span className="text-[9px] font-medium leading-none mt-0.5 opacity-85">
-                    {st === 'mastered' ? '✓' : st === 'practicing' ? '•' : '—'}
-                  </span>
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => cycleAyahStatus(num)}
+                    title={`Ayah ${num}: ${st} (tap to cycle)`}
+                    aria-label={`Ayah ${num}, status ${st}`}
+                    className={`relative min-h-[48px] rounded-xl flex items-center justify-center text-sm font-semibold tabular-nums transition-colors cursor-pointer border ${
+                      st === 'mastered'
+                        ? 'bg-[#0D9469] text-white border-[#0D9469] dark:bg-[#34D399] dark:text-[#0B132B] dark:border-[#34D399]'
+                        : st === 'practicing'
+                          ? 'bg-amber-50 text-amber-900 border-amber-300/90 dark:bg-amber-500/18 dark:text-amber-200 dark:border-amber-400/40'
+                          : 'bg-[#FAF8F5] text-[#0B132B] border-slate-200/90 hover:border-slate-300 dark:bg-[#0B132B] dark:text-slate-200 dark:border-slate-800 dark:hover:border-slate-700'
+                    } ${
+                      inRange
+                        ? 'outline-2 outline-offset-2 outline-[#0D9469]/65 dark:outline-[#34D399]/65'
+                        : ''
+                    }`}
+                  >
+                    <span>{num}</span>
+                    {st === 'mastered' && (
+                      <CheckCircle2
+                        className="w-3 h-3 absolute top-1 right-1 opacity-85"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {st === 'practicing' && (
+                      <RotateCcw
+                        className="w-3 h-3 absolute top-1 right-1 opacity-75"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Quiet Footer Hint & Range Bulk Action */}
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+            <span className="text-[#475569] dark:text-slate-400">
+              Tap Ayah to cycle status
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                for (let n = startAyah; n <= endAyah; n++) {
+                  onSetHifzStatus(`${surahNumber}:${n}`, 'mastered');
+                }
+              }}
+              className="min-h-[40px] px-2.5 rounded-lg font-semibold text-[#0D9469] dark:text-[#34D399] hover:bg-[#0D9469]/10 dark:hover:bg-[#34D399]/12 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Master {startAyah}–{endAyah}
+            </button>
           </div>
         </aside>
       </div>

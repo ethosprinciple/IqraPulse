@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'iqrapulse-v3';
+const CACHE_VERSION = 'iqrapulse-v6';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const FONT_CACHE = `${CACHE_VERSION}-fonts`;
 const DATA_CACHE = `${CACHE_VERSION}-quran-data`;
@@ -8,7 +8,7 @@ const SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/icon.svg',
+  '/assets/aistudio/Gemini_Generated_Image_fa9gzufa9gzufa9g_26d8dffa.jpg',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/apple-touch-icon.png',

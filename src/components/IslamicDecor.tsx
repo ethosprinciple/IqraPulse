@@ -2,41 +2,16 @@ import React from 'react';
 import { toArabicIndic } from '../utils/tajweed';
 
 export const IqraPulseLogo: React.FC<{ className?: string }> = ({ className = 'w-9 h-9' }) => (
-  <svg
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={className}
-    aria-hidden="true"
+  <span
+    className={`inline-flex items-center justify-center overflow-hidden rounded-xl dark:bg-white dark:p-0.5 shrink-0 ${className}`}
   >
-    <rect width="64" height="64" rx="16" fill="#0B132B" />
-    <g opacity="0.16" stroke="#34D399" strokeWidth="1.2">
-      <rect x="14" y="14" width="36" height="36" rx="3" />
-      <rect x="14" y="14" width="36" height="36" rx="3" transform="rotate(45 32 32)" />
-    </g>
-    <path
-      d="M15 24C15 21.8 16.8 20 19 20H26.5C29.5 20 32 22.5 32 25.5V44C32 41.8 30.2 40 28 40H19C16.8 40 15 38.2 15 36V24Z"
-      fill="#101A3A"
-      stroke="#F8FAFC"
-      strokeWidth="2"
-      strokeLinejoin="round"
+    <img
+      src="/assets/aistudio/Gemini_Generated_Image_fa9gzufa9gzufa9g_26d8dffa.jpg"
+      alt="IqraPulse logo"
+      referrerPolicy="no-referrer"
+      className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal"
     />
-    <path
-      d="M49 24C49 21.8 47.2 20 45 20H37.5C34.5 20 32 22.5 32 25.5V44C32 41.8 33.8 40 36 40H45C47.2 40 49 38.2 49 36V24Z"
-      fill="#101A3A"
-      stroke="#F8FAFC"
-      strokeWidth="2"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M18.5 31H24.5L27.5 26L32 36L36.5 27.5L39.5 31H45.5"
-      stroke="#10B981"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path d="M32 11L33.8 14.2L37 16L33.8 17.8L32 21L30.2 17.8L27 16L30.2 14.2L32 11Z" fill="#34D399" />
-  </svg>
+  </span>
 );
 
 /**
