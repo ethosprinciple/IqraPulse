@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Volume2, X } from 'lucide-react';
+import { RECITERS } from '../data/reciters';
 import { ArabicFontFamily, ReaderSettings, TranslationMode } from '../types/quran';
 import { TAJWEED_LEGEND } from '../utils/tajweed';
 
@@ -168,23 +169,23 @@ export const DisplayPopover: React.FC<DisplayPopoverProps> = ({
           )}
         </div>
 
-        {/* Transliteration Toggle */}
+        {/* Continuous Mushaf Mode Toggle */}
         <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div>
             <p className="text-sm font-medium text-[#0B132B] dark:text-[#F8FAFC]">
-              Transliteration
+              Continuous Mushaf Mode
             </p>
             <p className="text-xs text-[#475569] dark:text-slate-400">
-              Phonetic pronunciation guide
+              Arabic-only uninterrupted flow
             </p>
           </div>
           <button
             type="button"
             role="switch"
-            aria-checked={settings.showTransliteration}
-            onClick={() => onChange({ showTransliteration: !settings.showTransliteration })}
+            aria-checked={settings.mushafMode}
+            onClick={() => onChange({ mushafMode: !settings.mushafMode })}
             className={`min-w-[56px] min-h-[34px] rounded-full p-1 transition-colors cursor-pointer flex items-center ${
-              settings.showTransliteration
+              settings.mushafMode
                 ? 'bg-[#0D9469] dark:bg-[#10B981] justify-end'
                 : 'bg-slate-300 dark:bg-slate-700 justify-start'
             }`}
@@ -193,32 +194,104 @@ export const DisplayPopover: React.FC<DisplayPopoverProps> = ({
           </button>
         </div>
 
-        {/* Translation Language Selector */}
-        <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <span className="block text-sm font-medium text-[#0B132B] dark:text-[#F8FAFC]">
-            Translation
-          </span>
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#0B132B]">
-            {(
-              [
-                { id: 'en', label: 'English' },
-                { id: 'ms', label: 'Melayu' },
-                { id: 'both', label: 'Both' },
-              ] as { id: TranslationMode; label: string }[]
-            ).map((opt) => (
+        {/* Transliteration Toggle (Hidden note when Mushaf mode is on) */}
+        {!settings.mushafMode && (
+          <>
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div>
+                <p className="text-sm font-medium text-[#0B132B] dark:text-[#F8FAFC]">
+                  Transliteration
+                </p>
+                <p className="text-xs text-[#475569] dark:text-slate-400">
+                  Phonetic pronunciation guide
+                </p>
+              </div>
               <button
-                key={opt.id}
                 type="button"
-                onClick={() => onChange({ translationMode: opt.id })}
-                className={`min-h-[44px] rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  settings.translationMode === opt.id
-                    ? 'bg-white dark:bg-[#101A3A] text-[#0D9469] dark:text-[#34D399] shadow-xs'
-                    : 'text-[#475569] dark:text-slate-400'
+                role="switch"
+                aria-checked={settings.showTransliteration}
+                onClick={() => onChange({ showTransliteration: !settings.showTransliteration })}
+                className={`min-w-[56px] min-h-[34px] rounded-full p-1 transition-colors cursor-pointer flex items-center ${
+                  settings.showTransliteration
+                    ? 'bg-[#0D9469] dark:bg-[#10B981] justify-end'
+                    : 'bg-slate-300 dark:bg-slate-700 justify-start'
                 }`}
               >
-                {opt.label}
+                <span className="w-6 h-6 rounded-full bg-white shadow-xs block" />
               </button>
-            ))}
+            </div>
+
+            {/* Translation Language Selector */}
+            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <span className="block text-sm font-medium text-[#0B132B] dark:text-[#F8FAFC]">
+                Translation
+              </span>
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#0B132B]">
+                {(
+                  [
+                    { id: 'en', label: 'English' },
+                    { id: 'ms', label: 'Melayu' },
+                    { id: 'both', label: 'Both' },
+                  ] as { id: TranslationMode; label: string }[]
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onChange({ translationMode: opt.id })}
+                    className={`min-h-[44px] rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      settings.translationMode === opt.id
+                        ? 'bg-white dark:bg-[#101A3A] text-[#0D9469] dark:text-[#34D399] shadow-xs'
+                        : 'text-[#475569] dark:text-slate-400'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Reciter Selector (All 5 Verified Qaris) */}
+        <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-1.5 text-sm font-medium text-[#0B132B] dark:text-[#F8FAFC]">
+            <Volume2 className="w-4 h-4 text-[#0D9469] dark:text-[#34D399]" />
+            <span>Reciter (Qari)</span>
+          </div>
+          <div className="space-y-1.5">
+            {RECITERS.map((r) => {
+              const active = settings.reciter === r.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => onChange({ reciter: r.id })}
+                  className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#0D9469] bg-[#0D9469]/10 dark:border-[#34D399] dark:bg-[#34D399]/15'
+                      : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p
+                      className={`text-xs font-semibold truncate ${
+                        active
+                          ? 'text-[#0D9469] dark:text-[#34D399]'
+                          : 'text-[#0B132B] dark:text-[#F8FAFC]'
+                      }`}
+                    >
+                      {r.name}
+                    </p>
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
+                      {r.style}
+                    </p>
+                  </div>
+                  {active && (
+                    <span className="w-2 h-2 rounded-full bg-[#0D9469] dark:bg-[#34D399] shrink-0" />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

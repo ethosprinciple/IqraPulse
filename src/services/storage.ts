@@ -1,3 +1,4 @@
+import { isValidReciterId } from '../data/reciters';
 import {
   HabitData,
   HifzStatus,
@@ -219,6 +220,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   arabicFont: 'amiri',
   tajweedEnabled: true,
   showTransliteration: true,
+  mushafMode: false,
   translationMode: 'en',
   reciter: 'ar.alafasy',
   playbackSpeed: 1,
@@ -288,10 +290,9 @@ export function loadReaderSettings(): ReaderSettings {
     parsed.translationMode === 'both'
       ? parsed.translationMode
       : DEFAULT_SETTINGS.translationMode;
-  const reciter =
-    parsed.reciter === 'ar.alafasy' || parsed.reciter === 'ar.husary'
-      ? parsed.reciter
-      : DEFAULT_SETTINGS.reciter;
+  const reciter = isValidReciterId(parsed.reciter)
+    ? parsed.reciter
+    : DEFAULT_SETTINGS.reciter;
   const playbackSpeed =
     parsed.playbackSpeed === 0.75 || parsed.playbackSpeed === 1 || parsed.playbackSpeed === 1.25
       ? parsed.playbackSpeed
@@ -308,6 +309,10 @@ export function loadReaderSettings(): ReaderSettings {
       typeof parsed.showTransliteration === 'boolean'
         ? parsed.showTransliteration
         : DEFAULT_SETTINGS.showTransliteration,
+    mushafMode:
+      typeof parsed.mushafMode === 'boolean'
+        ? parsed.mushafMode
+        : DEFAULT_SETTINGS.mushafMode,
     translationMode,
     reciter,
     playbackSpeed,

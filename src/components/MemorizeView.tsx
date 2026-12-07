@@ -12,6 +12,7 @@ import {
   Square,
   Volume2,
 } from 'lucide-react';
+import { getNextReciterId, getReciterMeta } from '../data/reciters';
 import { SURAHS, getSurahMeta } from '../data/surahs';
 import { fetchSurah, getAyahAudioUrl } from '../services/quranApi';
 import { HifzStatus, ReaderSettings, RecallStage, SurahBundle } from '../types/quran';
@@ -461,12 +462,13 @@ export const MemorizeView: React.FC<MemorizeViewProps> = ({
                   type="button"
                   onClick={() =>
                     onUpdateSettings({
-                      reciter: settings.reciter === 'ar.alafasy' ? 'ar.husary' : 'ar.alafasy',
+                      reciter: getNextReciterId(settings.reciter),
                     })
                   }
+                  title={`Switch reciter (${getReciterMeta(settings.reciter).name})`}
                   className="min-h-[48px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-[#0B132B] dark:text-[#F8FAFC] hover:border-[#0D9469] cursor-pointer whitespace-nowrap"
                 >
-                  {settings.reciter === 'ar.alafasy' ? 'Alafasy' : 'Al-Husary'}
+                  {getReciterMeta(settings.reciter).shortName}
                 </button>
 
                 {isLooping ? (

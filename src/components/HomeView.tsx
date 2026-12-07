@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Bookmark,
   BookOpen,
   Calendar,
   Feather,
@@ -8,6 +9,8 @@ import {
   GraduationCap,
   Pause,
   Play,
+  Search,
+  Share2,
   Sparkles,
   Volume2,
 } from 'lucide-react';
@@ -16,19 +19,24 @@ import { getAyahAudioUrl } from '../services/quranApi';
 import { computeGentleStreak } from '../services/storage';
 import { HabitData, IqraProgress, ReadingProgress, ReciterId } from '../types/quran';
 import { getHijriAndGregorianDates } from '../utils/tajweed';
+import { ShareableAyahPayload } from './AyahShareSheet';
 import { RubElHizbAccent } from './IslamicDecor';
 
 interface HomeViewProps {
   progress: ReadingProgress;
   habit: HabitData;
   reciter: ReciterId;
+  bookmarks: string[];
   hifzMasteredCount: number;
   tadabburCount: number;
   iqraProgress: IqraProgress;
   onResumeReading: () => void;
   onOpenSurah: (surahNumber: number, ayahNumber?: number) => void;
   onReflectAyah: (surahNumber: number, ayahNumber: number) => void;
+  onShareAyah: (ayah: ShareableAyahPayload) => void;
   onOpenJuzAmma: () => void;
+  onOpenBookmarks: () => void;
+  onOpenSearch: () => void;
   onOpenHifz: () => void;
   onOpenLearn: () => void;
 }
@@ -37,13 +45,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
   progress,
   habit,
   reciter,
+  bookmarks,
   hifzMasteredCount,
   tadabburCount,
   iqraProgress,
   onResumeReading,
   onOpenSurah,
   onReflectAyah,
+  onShareAyah,
   onOpenJuzAmma,
+  onOpenBookmarks,
+  onOpenSearch,
   onOpenHifz,
   onOpenLearn,
 }) => {
@@ -114,13 +126,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#475569] dark:text-slate-300">
-          <Calendar className="w-4 h-4 text-[#0D9469] dark:text-[#34D399] shrink-0" />
-          <span className="font-medium text-[#0B132B] dark:text-[#F8FAFC]">{dates.hijri}</span>
-          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
-            ·
-          </span>
-          <span>{dates.gregorian}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#475569] dark:text-slate-300">
+            <Calendar className="w-4 h-4 text-[#0D9469] dark:text-[#34D399] shrink-0" />
+            <span className="font-medium text-[#0B132B] dark:text-[#F8FAFC]">{dates.hijri}</span>
+            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+              ·
+            </span>
+            <span>{dates.gregorian}</span>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className="min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-[#101A3A] border border-slate-200 dark:border-slate-700 hover:border-[#0D9469] dark:hover:border-[#34D399] text-xs font-semibold text-[#0B132B] dark:text-[#F8FAFC] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Search className="w-3.5 h-3.5 text-[#0D9469] dark:text-[#34D399]" />
+            <span>Search Verses</span>
+          </button>
         </div>
       </section>
 
@@ -307,6 +329,59 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
+      {/* Saved Bookmarks Quick Hub */}
+      {bookmarks.length > 0 && (
+        <section className="rounded-2xl bg-white dark:bg-[#101A3A] border border-slate-200/80 dark:border-slate-700/60 p-5 sm:p-6 space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Bookmark className="w-4 h-4 text-[#0D9469] dark:text-[#34D399] fill-current" />
+              <h3 className="font-display text-base font-bold text-[#0B132B] dark:text-[#F8FAFC]">
+                Saved Bookmarks
+              </h3>
+              <span className="text-xs font-semibold tabular-nums text-[#475569] dark:text-slate-400">
+                ({bookmarks.length})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenBookmarks}
+              className="text-xs font-semibold text-[#0D9469] dark:text-[#34D399] hover:underline min-h-[36px] inline-flex items-center cursor-pointer"
+            >
+              View all
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+            {bookmarks.slice(0, 4).map((key) => {
+              const [sStr, aStr] = key.split(':');
+              const sNum = Number(sStr);
+              const aNum = Number(aStr);
+              if (!Number.isFinite(sNum) || !Number.isFinite(aNum) || sNum < 1 || sNum > 114) {
+                return null;
+              }
+              const meta = getSurahMeta(sNum);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onOpenSurah(sNum, aNum)}
+                  className="min-h-[56px] px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0B132B] border border-slate-200/80 dark:border-slate-800 hover:border-[#0D9469] dark:hover:border-[#34D399] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#0B132B] dark:text-[#F8FAFC] truncate">
+                      {meta.englishName}
+                    </p>
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
+                      Ayah {aNum} · Juz {meta.juz}
+                    </p>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#0D9469] dark:text-[#34D399] shrink-0" />
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Learn Iqra from Basic Pathway Banner */}
       <section className="rounded-2xl bg-white dark:bg-[#101A3A] border border-slate-200/80 dark:border-slate-700/60 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="flex items-start gap-4 min-w-0">
@@ -373,6 +448,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <span>Listen</span>
                 </>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onShareAyah({
+                  surahNumber: ayahOfTheDay.surahNumber,
+                  ayahNumber: ayahOfTheDay.ayahNumber,
+                  arabic: ayahOfTheDay.arabic,
+                  translationEn: ayahOfTheDay.translationEn,
+                  translationMs: ayahOfTheDay.translationMs,
+                })
+              }
+              aria-label="Share Ayah of the Day card"
+              className="min-h-[48px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9469] dark:hover:border-[#34D399] text-sm font-medium text-[#0B132B] dark:text-[#F8FAFC] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Share2 className="w-4 h-4 text-[#0D9469] dark:text-[#34D399]" />
+              <span className="hidden sm:inline">Share</span>
             </button>
 
             <button

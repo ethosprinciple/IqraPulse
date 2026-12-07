@@ -1,7 +1,10 @@
+import { isValidReciterId } from '../data/reciters';
 import { getGlobalAyahNumber, getSurahMeta } from '../data/surahs';
 import {
   AyahData,
+  QuranSearchMatch,
   ReciterId,
+  SearchScope,
   SurahBundle,
   SurahInfoData,
   SurahInfoSection,
@@ -9,6 +12,7 @@ import {
   WordItem,
 } from '../types/quran';
 import {
+  getAllCachedSurahNumbers,
   getCachedSurah,
   getCachedSurahInfo,
   getCachedTafsir,
@@ -22,7 +26,6 @@ import {
 const ALQURAN_CLOUD_BASE = 'https://api.alquran.cloud/v1';
 const QURAN_COM_BASE = 'https://api.quran.com/api/v4';
 const FAWAZ_CDN_BASE = 'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions';
-const ALLOWED_RECITERS: ReadonlySet<ReciterId> = new Set(['ar.alafasy', 'ar.husary']);
 const FETCH_TIMEOUT_MS = 12000;
 
 function validateSurahNumber(surahNumber: number): number {
@@ -56,7 +59,7 @@ async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT_MS): Prom
 }
 
 export function getAyahAudioUrl(reciter: ReciterId, globalAyahNumber: number): string {
-  const safeReciter: ReciterId = ALLOWED_RECITERS.has(reciter) ? reciter : 'ar.alafasy';
+  const safeReciter: ReciterId = isValidReciterId(reciter) ? reciter : 'ar.alafasy';
   const safeAyah = Math.max(1, Math.min(6236, Math.floor(Number(globalAyahNumber) || 1)));
   return `https://cdn.islamic.network/quran/audio/128/${safeReciter}/${safeAyah}.mp3`;
 }
@@ -439,6 +442,121 @@ export async function fetchSurahInfo(surahNumber: number): Promise<SurahInfoData
 
   await saveCachedSurahInfo(result);
   return result;
+}
+
+const SEARCH_EDITIONS: Record<SearchScope, string> = {
+  en: 'en.sahih',
+  ms: 'ms.basmeih',
+  ar: 'quran-simple-clean',
+};
+
+function stripArabicDiacritics(input: string): string {
+  return input
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه');
+}
+
+export async function searchQuranVerses(
+  rawQuery: string,
+  scope: SearchScope
+): Promise<{ total: number; matches: QuranSearchMatch[]; offlineFallback?: boolean }> {
+  const query = rawQuery.trim();
+  if (query.length < 2) {
+    return { total: 0, matches: [] };
+  }
+
+  const edition = SEARCH_EDITIONS[scope] || 'en.sahih';
+
+  try {
+    const encoded = encodeURIComponent(query);
+    const res = await fetchWithTimeout(`${ALQURAN_CLOUD_BASE}/search/${encoded}/all/${edition}`);
+    if (res.status === 404) {
+      return { total: 0, matches: [] };
+    }
+    if (!res.ok) {
+      throw new Error(`Search unavailable (${res.status})`);
+    }
+    const json = await res.json();
+    const rawMatches = Array.isArray(json?.data?.matches) ? json.data.matches : [];
+    const total = typeof json?.data?.count === 'number' ? json.data.count : rawMatches.length;
+
+    const matches: QuranSearchMatch[] = rawMatches
+      .slice(0, 60)
+      .map(
+        (m: {
+          number?: number;
+          numberInSurah?: number;
+          text?: string;
+          surah?: { number?: number };
+        }) => {
+          const surahNumber =
+            typeof m?.surah?.number === 'number' ? m.surah.number : 1;
+          const ayahNumber =
+            typeof m?.numberInSurah === 'number' ? m.numberInSurah : 1;
+          return {
+            surahNumber,
+            ayahNumber,
+            globalNumber:
+              typeof m?.number === 'number'
+                ? m.number
+                : getGlobalAyahNumber(surahNumber, ayahNumber),
+            text: typeof m?.text === 'string' ? m.text.trim() : '',
+            scope,
+          };
+        }
+      )
+      .filter((m: QuranSearchMatch) => m.text.length > 0);
+
+    return { total, matches };
+  } catch {
+    // Offline graceful fallback: search across Surahs already cached in IndexedDB
+    const cachedNums = await getAllCachedSurahNumbers();
+    if (cachedNums.length === 0) {
+      throw new Error('Connect online to search across all 114 Surahs.');
+    }
+
+    const qLower = query.toLowerCase();
+    const qAr = stripArabicDiacritics(query);
+    const offlineMatches: QuranSearchMatch[] = [];
+
+    for (const num of cachedNums) {
+      const bundle = await getCachedSurah(num);
+      if (!bundle) continue;
+      for (const ayah of bundle.ayahs) {
+        let candidate = '';
+        let matched = false;
+        if (scope === 'en') {
+          candidate = ayah.translationEn;
+          matched = candidate.toLowerCase().includes(qLower);
+        } else if (scope === 'ms') {
+          candidate = ayah.translationMs;
+          matched = candidate.toLowerCase().includes(qLower);
+        } else {
+          candidate = ayah.textUthmani;
+          matched = stripArabicDiacritics(candidate).includes(qAr);
+        }
+        if (matched) {
+          offlineMatches.push({
+            surahNumber: num,
+            ayahNumber: ayah.numberInSurah,
+            globalNumber: ayah.globalNumber,
+            text: candidate,
+            scope,
+          });
+          if (offlineMatches.length >= 60) break;
+        }
+      }
+      if (offlineMatches.length >= 60) break;
+    }
+
+    return {
+      total: offlineMatches.length,
+      matches: offlineMatches,
+      offlineFallback: true,
+    };
+  }
 }
 
 export async function downloadSurahsBatch(

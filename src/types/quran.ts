@@ -9,7 +9,22 @@ export interface IqraProgress {
 
 export type ThemeMode = 'light' | 'dark';
 
-export type ReciterId = 'ar.alafasy' | 'ar.husary';
+export type ReciterId =
+  | 'ar.alafasy'
+  | 'ar.husary'
+  | 'ar.minshawi'
+  | 'ar.mahermuaiqly'
+  | 'ar.hudhaify';
+
+export type SearchScope = 'en' | 'ms' | 'ar';
+
+export interface QuranSearchMatch {
+  surahNumber: number;
+  ayahNumber: number;
+  globalNumber: number;
+  text: string;
+  scope: SearchScope;
+}
 
 export type TranslationMode = 'en' | 'ms' | 'both';
 
@@ -90,6 +105,7 @@ export interface ReaderSettings {
   arabicFont: ArabicFontFamily;
   tajweedEnabled: boolean;
   showTransliteration: boolean;
+  mushafMode: boolean;
   translationMode: TranslationMode;
   reciter: ReciterId;
   playbackSpeed: 0.75 | 1 | 1.25;

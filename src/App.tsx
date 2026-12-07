@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AyahShareSheet, ShareableAyahPayload } from './components/AyahShareSheet';
 import { HomeView } from './components/HomeView';
 import { LearnIqraView } from './components/LearnIqraView';
 import { MemorizeView } from './components/MemorizeView';
 import { NavigationShell } from './components/NavigationShell';
 import { OfflineIndicator } from './components/PWAControls';
+import { QuranSearchModal } from './components/QuranSearchModal';
 import { ReadView } from './components/ReadView';
 import { ReflectView } from './components/ReflectView';
 import { SettingsModal } from './components/SettingsModal';
@@ -59,6 +61,7 @@ export default function App() {
   const [readSurah, setReadSurah] = useState<number>(progress.surahNumber);
   const [readAyah, setReadAyah] = useState<number>(progress.ayahNumber);
   const [openJuzAmmaDrawer, setOpenJuzAmmaDrawer] = useState(false);
+  const [openBookmarksDrawer, setOpenBookmarksDrawer] = useState(false);
 
   const [hifzTarget, setHifzTarget] = useState<{ surah: number; ayah: number }>({
     surah: 1,
@@ -70,6 +73,20 @@ export default function App() {
   });
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [sharedAyah, setSharedAyah] = useState<ShareableAyahPayload | null>(null);
+
+  // Global Cmd/Ctrl + K shortcut for Quran-Wide Search
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Sync theme class with <html>
   useEffect(() => {
@@ -182,6 +199,7 @@ export default function App() {
     setReadSurah(surahNumber);
     setReadAyah(ayahNumber);
     setOpenJuzAmmaDrawer(false);
+    setOpenBookmarksDrawer(false);
     handleUpdateProgress(surahNumber, ayahNumber, meta.juz);
     setActiveModule('read');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -191,6 +209,7 @@ export default function App() {
     setReadSurah(progress.surahNumber);
     setReadAyah(progress.ayahNumber);
     setOpenJuzAmmaDrawer(false);
+    setOpenBookmarksDrawer(false);
     setActiveModule('read');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -198,7 +217,15 @@ export default function App() {
   const handleOpenJuzAmma = () => {
     setReadSurah(78);
     setReadAyah(1);
+    setOpenBookmarksDrawer(false);
     setOpenJuzAmmaDrawer(true);
+    setActiveModule('read');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenBookmarks = () => {
+    setOpenJuzAmmaDrawer(false);
+    setOpenBookmarksDrawer(true);
     setActiveModule('read');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -231,6 +258,7 @@ export default function App() {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSearch={() => setSearchOpen(true)}
         cachedCount={cachedSurahs.length}
       >
         {activeModule === 'home' && (
@@ -238,13 +266,17 @@ export default function App() {
             progress={progress}
             habit={habit}
             reciter={settings.reciter}
+            bookmarks={bookmarks}
             hifzMasteredCount={hifzMasteredCount}
             tadabburCount={entries.length}
             iqraProgress={iqraProgress}
             onResumeReading={handleResumeReading}
             onOpenSurah={handleOpenSurah}
             onReflectAyah={handleGoToReflect}
+            onShareAyah={(payload) => setSharedAyah(payload)}
             onOpenJuzAmma={handleOpenJuzAmma}
+            onOpenBookmarks={handleOpenBookmarks}
+            onOpenSearch={() => setSearchOpen(true)}
             onOpenHifz={() => setActiveModule('memorize')}
             onOpenLearn={() => {
               setActiveModule('learn');
@@ -267,7 +299,11 @@ export default function App() {
             surahNumber={readSurah}
             initialAyahNumber={readAyah}
             openDrawerForJuzAmma={openJuzAmmaDrawer}
-            onClearJuzAmmaFlag={() => setOpenJuzAmmaDrawer(false)}
+            openDrawerForBookmarks={openBookmarksDrawer}
+            onClearDrawerFlags={() => {
+              setOpenJuzAmmaDrawer(false);
+              setOpenBookmarksDrawer(false);
+            }}
             settings={settings}
             onUpdateSettings={handleUpdateSettings}
             bookmarks={bookmarks}
@@ -276,6 +312,8 @@ export default function App() {
             onSurahLoaded={handleSurahLoaded}
             onUpdateProgress={handleUpdateProgress}
             onChangeSurah={(num) => handleOpenSurah(num, 1)}
+            onSelectAyah={(sNum, aNum) => handleOpenSurah(sNum, aNum)}
+            onShareAyah={(payload) => setSharedAyah(payload)}
             onGoToHifz={handleGoToHifz}
             onGoToReflect={handleGoToReflect}
           />
@@ -305,6 +343,19 @@ export default function App() {
           />
         )}
       </NavigationShell>
+
+      <QuranSearchModal
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onOpenAyah={(sNum, aNum) => handleOpenSurah(sNum, aNum)}
+        onReflectAyah={handleGoToReflect}
+      />
+
+      <AyahShareSheet
+        ayah={sharedAyah}
+        defaultTranslationMode={settings.translationMode}
+        onClose={() => setSharedAyah(null)}
+      />
 
       <SettingsModal
         isOpen={settingsOpen}

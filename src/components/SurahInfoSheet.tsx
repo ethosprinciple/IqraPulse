@@ -77,23 +77,18 @@ export const SurahInfoSheet: React.FC<SurahInfoSheetProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={`Brief explanation of Surah ${surah.englishName}`}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl rounded-t-3xl bg-[#FAF8F5] dark:bg-[#0E1733] border-t border-slate-200 dark:border-slate-700/80 shadow-2xl max-h-[85vh] flex flex-col"
+        className="w-full max-w-2xl rounded-3xl bg-[#FAF8F5] dark:bg-[#0E1733] border border-slate-200 dark:border-slate-700/80 shadow-2xl max-h-[82vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Drag Handle */}
-        <div className="pt-3 pb-1 flex justify-center">
-          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
-        </div>
-
         {/* Sheet Header */}
-        <div className="px-5 py-3 flex items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800">
+        <div className="px-5 py-4 bg-white dark:bg-[#101A3A] flex items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800">
           <div className="min-w-0">
             <p className="text-xs font-medium text-[#0D9469] dark:text-[#34D399]">
               Surah Overview · {surah.revelationType} · {surah.numberOfAyahs} Ayahs · Juz {surah.juz}

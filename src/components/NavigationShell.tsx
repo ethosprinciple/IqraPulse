@@ -6,6 +6,7 @@ import {
   Home,
   Moon,
   Repeat,
+  Search,
   Settings,
   Sun,
   WifiOff,
@@ -21,6 +22,7 @@ interface NavigationShellProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenSettings: () => void;
+  onOpenSearch: () => void;
   cachedCount: number;
   children: React.ReactNode;
 }
@@ -44,6 +46,7 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
   theme,
   onToggleTheme,
   onOpenSettings,
+  onOpenSearch,
   cachedCount,
   children,
 }) => {
@@ -118,6 +121,20 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
 
           <button
             type="button"
+            onClick={onOpenSearch}
+            className="w-full min-h-[48px] flex items-center justify-between px-3.5 rounded-xl text-sm font-medium text-[#475569] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+          >
+            <span className="flex items-center gap-3">
+              <Search className="w-5 h-5 text-[#0D9469] dark:text-[#34D399]" />
+              <span>Search Quran</span>
+            </span>
+            <kbd className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5">
+              ⌘K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
             onClick={onToggleTheme}
             className="w-full min-h-[48px] flex items-center justify-between px-3.5 rounded-xl text-sm font-medium text-[#475569] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
           >
@@ -161,6 +178,14 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
         </button>
 
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="Search Al-Quran"
+            className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl text-[#475569] dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            <Search className="w-5 h-5 text-[#0D9469] dark:text-[#34D399]" />
+          </button>
           <button
             type="button"
             onClick={onToggleTheme}
