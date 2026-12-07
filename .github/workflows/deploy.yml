@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           PORT="${VPS_PORT:-22}"
-          TARGET="${VPS_TARGET_DIR:-/var/www/html/IqraPulse}"
+          TARGET="${VPS_TARGET_DIR:-/var/www/html/IqraPulse/dist}"
 
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
